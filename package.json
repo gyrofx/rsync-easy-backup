@@ -7,21 +7,21 @@
     "pack": "bun build ./src/main.ts --compile --outfile dist/rsync-backup",
     "start": "bun run src/main.ts",
     "test": "bun test",
-    "lint": "bun run biome lint ./src/ ./e2e/; bun run tsc-lint-server",
-    "format": "bun run biome format --write .",
+    "lint": "bun lint --no-script && bun run tsc-lint-server",
+    "format": "bun fmt --no-script",
+    "format:check": "bun fmt --no-script --check",
     "tsc-lint-server:watch": "bun run tsc-lint-server --watch",
     "tsc-lint-server": "bun run tsc --noEmit"
   },
   "dependencies": {
-    "@commander-js/extra-typings": "^15.0.0",
-    "commander": "^15.0.0",
+    "@commander-js/extra-typings": "^15.1.0",
+    "commander": "^15.1.0",
     "date-fns": "^4.4.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.4",
-    "@types/bun": "^1.4.4",
-    "@types/node": "^26.6.6",
-    "typescript": "^7.0.2"
+    "@types/bun": "^1.5.0",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
   }
 }

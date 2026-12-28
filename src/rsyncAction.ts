@@ -34,7 +34,8 @@ export async function rsyncAction(name: string, source: string, destination: str
     const logFile = logDir ? join(logDir, `${logFilename}.log`) : `/tmp/${logFilename}.log`
 
     const incompleteData = await incomplete(destination)
-    if (incompleteData && (await isBackupStillRunning(incompleteData))) throw new Error('Backup is still running')
+    if (incompleteData && (await isBackupStillRunning(incompleteData)))
+      throw new Error('Backup is still running')
 
     // Mark this run before anything is created or renamed. If writing the marker fails (disk full), the
     // destination stays as it is: no folder without a marker that would look like a complete backup.
