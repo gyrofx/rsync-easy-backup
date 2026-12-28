@@ -42,14 +42,14 @@ export function rsync(props: RsyncProps) {
     ]
     console.log('rsyncArguments', rsyncArguments)
 
-    const rsync = spawn('rsync', rsyncArguments, {
+    const child = spawn('rsync', rsyncArguments, {
       stdio: 'inherit',
     })
 
-    const pid = rsync.pid
+    const pid = child.pid
     if (!pid) throw new Error('rsync pid is undefined')
 
-    rsync.on('close', (code) => {
+    child.on('close', (code) => {
       console.log('rsyncArguments', rsyncArguments)
       console.log('rsync pid', pid)
       // on failure the caller keeps the .incomplete marker, so the next run continues this backup

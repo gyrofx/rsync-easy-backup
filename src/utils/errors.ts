@@ -37,7 +37,7 @@ export function friendlyError(error: unknown) {
 export function unknownAsError(error: unknown): Error {
   if (error instanceof Error) return error
   if (typeof error === 'string') return new Error(error)
-  return new Error(`Error: ${error}`)
+  return new Error(`Error: ${String(error)}`)
 }
 
 export class ErrorWithDetails extends Error {

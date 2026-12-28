@@ -3,5 +3,11 @@ printWidth = 105
 semi = false
 singleQuote = true
 
+[lint]
+typeAware = true
+
+[lint.categories]
+suspicious = "error"
+
 [lint.rules]
 "@typescript-eslint/no-explicit-any" = "off"

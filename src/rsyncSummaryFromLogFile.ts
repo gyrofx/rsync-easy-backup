@@ -9,7 +9,7 @@ export async function rsyncSummaryFromLogFile(props: {
   logFileContent: string
   availableBackups: string[]
   deletedBackups: string[]
-}) {
+}): Promise<RsyncSummary> {
   const {
     name,
     source,
@@ -21,31 +21,36 @@ export async function rsyncSummaryFromLogFile(props: {
     availableBackups,
   } = props
   const lines = logFileContent.split('\n')
-  const summary = {
+  const counts = {
+    numberOfFiles: 0,
+    numberOfRegularFilesTransferred: 0,
+    totalFileSize: 0,
+    totalTransferredFileSize: 0,
+  }
+  for (const rawLine of lines) {
+    const line = removeDateTimeAndPidFromLine(rawLine.trim())
+    if (line.startsWith('Number of files')) {
+      counts.numberOfFiles = parseNumberOfFiles(line)
+    } else if (line.startsWith('Number of regular files transferred')) {
+      counts.numberOfRegularFilesTransferred = parseNumber(line)
+    } else if (line.startsWith('Total file size')) {
+      counts.totalFileSize = parseSummaryValue(line)
+    } else if (line.startsWith('Total transferred file size')) {
+      counts.totalTransferredFileSize = parseSummaryValue(line)
+    }
+  }
+  const disk = await diskInformationFromDirectory(destination)
+  return {
     name,
     backupTime,
     backupDurationInSeconds,
     source,
     destination,
-    numberOfFiles: 0,
-    numberOfRegularFilesTransferred: 0,
-    totalFileSize: 0,
-    totalTransferredFileSize: 0,
-  } as RsyncSummary
-  for (const rawLine of lines) {
-    const line = removeDateTimeAndPidFromLine(rawLine.trim())
-    if (line.startsWith('Number of files')) {
-      summary.numberOfFiles = parseNumberOfFiles(line)
-    } else if (line.startsWith('Number of regular files transferred')) {
-      summary.numberOfRegularFilesTransferred = parseNumber(line)
-    } else if (line.startsWith('Total file size')) {
-      summary.totalFileSize = parseSummaryValue(line)
-    } else if (line.startsWith('Total transferred file size')) {
-      summary.totalTransferredFileSize = parseSummaryValue(line)
-    }
+    ...counts,
+    disk,
+    deletedBackups,
+    availableBackups,
   }
-  const disk = await diskInformationFromDirectory(destination)
-  return { ...summary, disk, deletedBackups, availableBackups, backupDurationInSeconds }
 }
 
 export interface RsyncSummary {

@@ -18,6 +18,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { addHours, format, parse, subDays } from 'date-fns'
 import { version } from '../package.json'
+import { z } from 'zod'
 
 const root = mkdtempSync(join(tmpdir(), 'rsync-easy-backup-e2e-'))
 const binary = join(root, 'rsync-easy-backup')
@@ -26,7 +27,7 @@ let source: string
 let destination: string
 let logDir: string
 
-beforeAll(async () => {
+beforeAll(() => {
   const build = Bun.spawnSync(['bun', 'build', './src/main.ts', '--compile', '--outfile', binary])
   if (build.exitCode !== 0) throw new Error(`build failed: ${build.stderr.toString()}`)
 })
@@ -369,8 +370,9 @@ describe('--summary-dir', () => {
 
     expect(result.exitCode).toBe(0)
     const files = readdirSync(summaryDir)
-    expect(files).toEqual([expect.stringMatching(/^e2e-\d{4}-\d{2}-\d{2}-\d{6}\.json$/)])
-    const summary = JSON.parse(readFileSync(join(summaryDir, String(files[0])), 'utf-8'))
+    expect(files).toHaveLength(1)
+    expect(files[0]).toMatch(/^e2e-\d{4}-\d{2}-\d{2}-\d{6}\.json$/)
+    const summary: unknown = JSON.parse(readFileSync(join(summaryDir, String(files[0])), 'utf-8'))
     expect(summary).toMatchObject({
       name: 'e2e',
       source,
@@ -380,8 +382,11 @@ describe('--summary-dir', () => {
       availableBackups: backups(),
       disk: { uuid: 'e2e-test-uuid' },
     })
-    expect(summary.totalFileSize).toBeGreaterThan(0)
-    expect(summary.disk.totalSizeInBytes).toBeGreaterThan(0)
+    const { totalFileSize, disk } = z
+      .object({ totalFileSize: z.number(), disk: z.object({ totalSizeInBytes: z.number() }) })
+      .parse(summary)
+    expect(totalFileSize).toBeGreaterThan(0)
+    expect(disk.totalSizeInBytes).toBeGreaterThan(0)
   })
 })
 
@@ -427,20 +432,22 @@ function backup(
 function backups() {
   return readdirSync(destination)
     .filter((name) => /^\d{4}-\d{2}-\d{2}-\d{6}$/.test(name))
-    .sort()
+    .toSorted()
 }
 
 /** the backup folders, failing the test unless there are exactly `count` of them */
-function expectBackups<N extends 1 | 2>(count: N): N extends 1 ? [string] : [string, string] {
+function expectBackups(count: 1): [string]
+function expectBackups(count: 2): [string, string]
+function expectBackups(count: number): string[] {
   const all = backups()
   expect(all).toHaveLength(count)
-  return all as N extends 1 ? [string] : [string, string]
+  return all
 }
 
 function filesIn(backupDir: string) {
-  return (readdirSync(join(destination, backupDir), { recursive: true }) as string[])
+  return readdirSync(join(destination, backupDir), { recursive: true, encoding: 'utf-8' })
     .filter((path) => statSync(join(destination, backupDir, path)).isFile())
-    .sort()
+    .toSorted()
 }
 
 function sameFile(a: string, b: string) {

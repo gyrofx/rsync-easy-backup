@@ -22,7 +22,7 @@ export function backupDirectory(destination: string, now: Date) {
 }
 
 export async function latestBackups(destination: string): Promise<Backup[]> {
-  const possibleBackups = (await directories(destination)).sort().reverse()
+  const possibleBackups = (await directories(destination)).toSorted().toReversed()
   return possibleBackups
     .filter((backup) => backup.match(/^\d{4}-\d{2}-\d{2}-\d{6}$/))
     .map((backup) => ({

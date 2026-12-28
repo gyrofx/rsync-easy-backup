@@ -17,5 +17,5 @@ export function parseStrategyOption(strategy: string, now: Date): Strategy[] {
       const cutOfIntervalInSeconds = hoursToSeconds(intervalInDays * 24)
       return { afterDays, intervalInDays, cutOfDate, cutOfIntervalInSeconds }
     })
-    .sort((a, b) => b.afterDays - a.afterDays)
+    .toSorted((a, b) => b.afterDays - a.afterDays)
 }

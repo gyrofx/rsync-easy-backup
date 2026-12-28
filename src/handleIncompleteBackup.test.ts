@@ -48,8 +48,8 @@ describe('incomplete', () => {
 })
 
 describe('isBackupStillRunning', () => {
-  it('is false without pid', async () => {
-    expect(await isBackupStillRunning({ pid: undefined, backupDir: '/some/dir' })).toBe(false)
+  it('is false without pid', () => {
+    expect(isBackupStillRunning({ pid: undefined, backupDir: '/some/dir' })).toBe(false)
   })
 })
 
@@ -61,15 +61,15 @@ describe('takeOverIncompleteBackup', () => {
     writeFileSync(join(incompleteDir, 'file'), 'content')
     writeIncompleteMarker(destination, { pid: '123', backupDir })
 
-    await takeOverIncompleteBackup(backupDir, { backupDir: incompleteDir })
+    takeOverIncompleteBackup(backupDir, { backupDir: incompleteDir })
 
     expect(existsSync(incompleteDir)).toBe(false)
     expect(readFileSync(join(backupDir, 'file'), 'utf-8')).toBe('content')
     expect(await incomplete(destination)).toEqual({ pid: '123', backupDir })
   })
 
-  it('does nothing if the incomplete backup is gone', async () => {
-    await takeOverIncompleteBackup(join(destination, 'new'), { backupDir: join(destination, 'missing') })
+  it('does nothing if the incomplete backup is gone', () => {
+    takeOverIncompleteBackup(join(destination, 'new'), { backupDir: join(destination, 'missing') })
     expect(existsSync(join(destination, 'new'))).toBe(false)
   })
 })
