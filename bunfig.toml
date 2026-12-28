@@ -5,9 +5,43 @@ singleQuote = true
 
 [lint]
 typeAware = true
+plugins = ["./lint/project.js"]
 
 [lint.categories]
 suspicious = "error"
 
 [lint.rules]
 "@typescript-eslint/no-explicit-any" = "off"
+"@typescript-eslint/prefer-nullish-coalescing" = "error"
+"project/step-down" = "error"
+
+# Layers, from the top: main.ts (the command line) → rsyncAction.ts (one backup run) → the backup
+# modules in src/ → src/utils/. A layer imports only the layers below it.
+[[lint.overrides]]
+files = ["src/**"]
+excludeFiles = ["**/*.test.ts"]
+rules = { "no-restricted-imports" = [
+  "error",
+  { patterns = [
+    { regex = "(^|/)main$", message = "main.ts is the entry point: nothing imports it." },
+    { regex = "(^|/)rsyncAction$", message = "Only main.ts runs a backup: the backup modules never import rsyncAction." },
+    { regex = "(\\.test$|/__test__/|/e2e/)", message = "Production code never imports tests or test data." },
+  ] },
+] }
+
+[[lint.overrides]]
+files = ["src/main.ts"]
+rules = { "no-restricted-imports" = "off" }
+
+[[lint.overrides]]
+files = ["src/utils/**"]
+excludeFiles = ["**/*.test.ts"]
+rules = { "no-restricted-imports" = [
+  "error",
+  { patterns = [
+    { regex = "^\\.\\./", message = "utils/ imports only utils/: move what it needs into utils/." },
+    { regex = "(\\.test$|/__test__/|/e2e/)", message = "Production code never imports tests or test data." },
+  ] },
+] }
+
+

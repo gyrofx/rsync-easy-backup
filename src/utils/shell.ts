@@ -1,4 +1,4 @@
-import { execAsync } from '../execAsync'
+import { execAsync } from './execAsync'
 
 export async function df(directory: string) {
   const { stdout } = await execAsync(`df --output=source,size,used,avail,pcent ${directory}`)
@@ -7,7 +7,7 @@ export async function df(directory: string) {
   if (!data) throw new Error('Failed to get disk information')
   const [devicePath, totalSizeInBytes, usedInBytes, availableInBytes] = data.split(/\s+/)
 
-  if (!devicePath || !totalSizeInBytes || !totalSizeInBytes || !usedInBytes || !availableInBytes)
+  if (!devicePath || !totalSizeInBytes || !usedInBytes || !availableInBytes)
     throw new Error('Failed to get disk information')
 
   return {

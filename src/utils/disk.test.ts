@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it, spyOn } from 'bun:test'
-import * as execAsyncModule from '../execAsync'
+import * as execAsyncModule from './execAsync'
 import { diskInformationFromDirectory } from './disk'
 import * as shell from './shell'
 

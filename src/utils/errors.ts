@@ -12,7 +12,7 @@ export function errorToPlainObject(error: Error, level = 0): Record<string, any>
   return {
     name: error.name,
     message: error.message,
-    stack: error.stack || '',
+    stack: error.stack ?? '',
     cause: error.cause instanceof Error ? errorToPlainObject(error.cause, level + 1) : '',
     details: error instanceof ErrorWithDetails ? error.details : undefined,
     type: 'error',

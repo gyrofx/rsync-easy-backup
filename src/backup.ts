@@ -21,6 +21,10 @@ export function backupDirectory(destination: string, now: Date) {
   return join(destination, path)
 }
 
+export function availableBackups(destination: string) {
+  return latestBackups(destination)
+}
+
 export async function latestBackups(destination: string): Promise<Backup[]> {
   const possibleBackups = (await directories(destination)).toSorted().toReversed()
   return possibleBackups
@@ -30,10 +34,6 @@ export async function latestBackups(destination: string): Promise<Backup[]> {
       date: parse(backup, 'yyyy-MM-dd-HHmmss', new Date()),
       path: join(destination, backup),
     }))
-}
-
-export function availableBackups(destination: string) {
-  return latestBackups(destination)
 }
 
 export function lastBackupDir(backups: Backup[]) {

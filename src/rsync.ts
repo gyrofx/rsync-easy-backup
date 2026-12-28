@@ -17,14 +17,6 @@ export const rsyncFlags = [
   '--human-readable',
 ]
 
-interface RsyncProps {
-  source: string
-  backupDir: string
-  previousBackup: string | undefined
-  logFile: string
-  filters: string[]
-}
-
 export function rsync(props: RsyncProps) {
   const { source, backupDir, previousBackup, logFile, filters } = props
   return new Promise<void>((resolve, reject) => {
@@ -57,4 +49,12 @@ export function rsync(props: RsyncProps) {
       else reject(new Error(`rsync exited with code ${code}`))
     })
   })
+}
+
+interface RsyncProps {
+  source: string
+  backupDir: string
+  previousBackup: string | undefined
+  logFile: string
+  filters: string[]
 }
