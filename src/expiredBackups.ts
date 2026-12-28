@@ -9,7 +9,7 @@ import type { Backup } from './backup'
 // The newest backup never expires, no matter how old it is: it is the most recent copy of the data.
 export function expiredBackups(backups: Backup[], strategies: Strategy[]) {
   const keptBuckets = new Set<string>()
-  const sorted = [...backups].sort((a, b) => a.date.getTime() - b.date.getTime())
+  const sorted = backups.toSorted((a, b) => a.date.getTime() - b.date.getTime())
   const newest = sorted.at(-1)
 
   return sorted.filter((backup) => {

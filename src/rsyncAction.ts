@@ -34,14 +34,14 @@ export async function rsyncAction(name: string, source: string, destination: str
     const logFile = logDir ? join(logDir, `${logFilename}.log`) : `/tmp/${logFilename}.log`
 
     const incompleteData = await incomplete(destination)
-    if (incompleteData && (await isBackupStillRunning(incompleteData)))
+    if (incompleteData && isBackupStillRunning(incompleteData))
       throw new Error('Backup is still running')
 
     // Mark this run before anything is created or renamed. If writing the marker fails (disk full), the
     // destination stays as it is: no folder without a marker that would look like a complete backup.
     // The marker holds the pid of this process, which waits for rsync until it ends.
     writeIncompleteMarker(destination, { pid: process.pid.toString(), backupDir })
-    if (incompleteData) await takeOverIncompleteBackup(backupDir, incompleteData)
+    if (incompleteData) takeOverIncompleteBackup(backupDir, incompleteData)
 
     // hard link against the last backup that finished, never against the folder of a failed run
     const previousBackup = await linkDestination(destination, backupDir)
@@ -61,14 +61,14 @@ export async function rsyncAction(name: string, source: string, destination: str
     if (summaryDir) {
       const summaryFile = `${summaryDir}/${logFilename}.json`
       const logFileContent = await readFile(logFile, 'utf-8')
-      const availableBackupsNames = (await availableBackups(destination)).map(({ name }) => name)
+      const availableBackupsNames = (await availableBackups(destination)).map((backup) => backup.name)
       const summary = await rsyncSummaryFromLogFile({
         name,
         source,
         destination: backupDir,
         backupTime: now,
         backupDurationInSeconds,
-        deletedBackups: backupsToDelete.map(({ name }) => name),
+        deletedBackups: backupsToDelete.map((backup) => backup.name),
         availableBackups: availableBackupsNames,
         logFileContent,
       })

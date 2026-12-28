@@ -37,7 +37,7 @@ export function writeIncompleteMarker(destination: string, data: { pid: string; 
   renameSync(tmpFile, markerFile)
 }
 
-export async function isBackupStillRunning(incompleteData: IncompleteBackupData) {
+export function isBackupStillRunning(incompleteData: IncompleteBackupData) {
   const { pid } = incompleteData
   if (!pid) return false
   return isProcessRunning(Number.parseInt(pid, 10))
@@ -48,7 +48,7 @@ export async function isBackupStillRunning(incompleteData: IncompleteBackupData)
  * the marker with one for backupDir, so the folder is never without a marker: if this run fails too,
  * the next one continues it again.
  */
-export async function takeOverIncompleteBackup(backupDir: string, incompleteData: IncompleteBackupData) {
+export function takeOverIncompleteBackup(backupDir: string, incompleteData: IncompleteBackupData) {
   const { backupDir: incompleteBackupDir } = incompleteData
 
   console.log('Previous backup did not finish, continuing it', { incompleteBackupDir, backupDir })
