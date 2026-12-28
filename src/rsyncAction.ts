@@ -1,21 +1,17 @@
 import { existsSync, mkdirSync } from 'node:fs'
 import { nowUTC } from './utils/nowUTC'
-import {
-  availableBackups,
-  backupDirectory,
-  backupMarkerExists,
-  lastBackupDir,
-  latestBackups,
-} from './backup'
+import { availableBackups, backupDirectory, backupMarkerExists, latestBackups } from './backup'
 import { rsync } from './rsync'
 import { deleteBackup } from './backup'
 import { expiredBackups } from './expiredBackups'
 import {
-  deleteIncompleteMarkerAndRenameDirectory,
   incomplete,
   isBackupStillRunning,
+  removeIncompleteMarker,
+  takeOverIncompleteBackup,
+  writeIncompleteMarker,
 } from './handleIncompleteBackup'
-import { removeSymlinkLatestBackup, symlinkLatestBackup } from './removeSymlinkLatestBackup'
+import { linkDestination, pointLatestTo } from './latestBackup'
 import type { Strategy } from './types'
 import { rsyncSummaryFromLogFile } from './rsyncSummaryFromLogFile'
 import { readFile, writeFile } from 'node:fs/promises'
@@ -38,26 +34,22 @@ export async function rsyncAction(name: string, source: string, destination: str
     const logFile = logDir ? join(logDir, `${logFilename}.log`) : `/tmp/${logFilename}.log`
 
     const incompleteData = await incomplete(destination)
-    if (incompleteData) {
-      if (await isBackupStillRunning(incompleteData)) throw new Error('Backup is still running')
-      await deleteIncompleteMarkerAndRenameDirectory(destination, backupDir, incompleteData)
-    }
+    if (incompleteData && (await isBackupStillRunning(incompleteData))) throw new Error('Backup is still running')
 
-    // hard link against the newest backup. When resuming an incomplete backup, backupDir is already
-    // in the list and must not link against itself.
-    const previousBackups = (await latestBackups(destination)).filter(({ path }) => path !== backupDir)
+    // Mark this run before anything is created or renamed. If writing the marker fails (disk full), the
+    // destination stays as it is: no folder without a marker that would look like a complete backup.
+    // The marker holds the pid of this process, which waits for rsync until it ends.
+    writeIncompleteMarker(destination, { pid: process.pid.toString(), backupDir })
+    if (incompleteData) await takeOverIncompleteBackup(backupDir, incompleteData)
+
+    // hard link against the last backup that finished, never against the folder of a failed run
+    const previousBackup = await linkDestination(destination, backupDir)
 
     mkdirSync(backupDir, { recursive: true })
-    await removeSymlinkLatestBackup(destination)
-    await rsync({
-      source,
-      destination,
-      backupDir,
-      previousBackup: lastBackupDir(previousBackups),
-      logFile,
-      filters: filter,
-    })
-    await symlinkLatestBackup(destination, backupDir)
+    await rsync({ source, backupDir, previousBackup, logFile, filters: filter })
+    // on failure rsync throws and the marker stays: the next run continues this backup
+    removeIncompleteMarker(destination)
+    await pointLatestTo(destination, backupDir)
 
     // only delete expired backups once the new backup is complete, so a failed run never deletes anything
     const backupsToDelete = expiredBackups(await latestBackups(destination), strategy)

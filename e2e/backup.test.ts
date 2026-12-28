@@ -16,7 +16,7 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { format, subDays } from 'date-fns'
+import { addHours, format, parse, subDays } from 'date-fns'
 import { version } from '../package.json'
 
 const root = mkdtempSync(join(tmpdir(), 'rsync-easy-backup-e2e-'))
@@ -194,7 +194,7 @@ describe('interrupted backup', () => {
     const result = backup()
 
     expect(result.exitCode).toBe(0)
-    expect(result.output).toContain('Backup is not running, removing incomplete marker')
+    expect(result.output).toContain('Previous backup did not finish, continuing it')
     expect(existsSync(interrupted)).toBe(false)
     expect(backups()).toHaveLength(1)
     expect(existsSync(join(destination, '.incomplete'))).toBe(false)
@@ -256,23 +256,36 @@ describe('interrupted backup', () => {
     const result = backup()
 
     expect(result.exitCode).toBe(0)
-    expect(result.output).toContain('Backup is not running, removing incomplete marker')
+    expect(result.output).toContain('Previous backup did not finish, continuing it')
     const [resumed] = expectBackups(1)
     expect(resumed).not.toBe(failed)
     expect(filesIn(resumed)).toEqual(['Outlook.pst', 'docs/letter.docx', 'docs/locked.docx'])
     expect(existsSync(join(destination, '.incomplete'))).toBe(false)
   })
 
-  it('starts no rsync when the marker cannot be written', async () => {
-    // a directory in place of the temporary marker file makes writing the marker fail, like a full disk
+  it('creates no backup folder when the marker cannot be written', async () => {
+    // a directory in place of the temporary marker file makes writing the marker fail, like a full disk.
+    // A folder left behind without a marker would look like a complete backup.
     mkdirSync(join(destination, '.incomplete.tmp'))
 
     const result = backup()
     await Bun.sleep(500)
 
     expect(result.exitCode).toBe(1)
-    const [backupDir] = expectBackups(1)
-    expect(filesIn(backupDir)).toEqual([])
+    expect(backups()).toEqual([])
+  })
+
+  it('leaves an interrupted backup and its marker alone when the new marker cannot be written', () => {
+    const interrupted = join(destination, '2026-01-01-010000')
+    mkdirSync(join(interrupted, 'docs'), { recursive: true })
+    const marker = JSON.stringify({ pid: String(endedPid()), backupDir: interrupted })
+    writeFileSync(join(destination, '.incomplete'), marker)
+    mkdirSync(join(destination, '.incomplete.tmp'))
+
+    expect(backup().exitCode).toBe(1)
+
+    expect(backups()).toEqual(['2026-01-01-010000'])
+    expect(readFileSync(join(destination, '.incomplete'), 'utf-8')).toBe(marker)
   })
 
   it('stops while the interrupted backup is still running', () => {
@@ -291,6 +304,51 @@ describe('interrupted backup', () => {
     } finally {
       running.kill()
     }
+  })
+})
+
+describe('latest', () => {
+  it('stays at the last successful backup when a backup fails', async () => {
+    expect(backup().exitCode).toBe(0)
+    const [complete] = expectBackups(1)
+    await nextSecond()
+    const unreadable = join(source, 'docs', 'locked.docx')
+    writeFileSync(unreadable, 'locked')
+    chmodSync(unreadable, 0o000)
+    try {
+      expect(backup().exitCode).toBe(1)
+    } finally {
+      chmodSync(unreadable, 0o644)
+    }
+
+    expectBackups(2)
+    expect(readlinkSync(join(destination, 'latest'))).toBe(complete)
+  })
+
+  it('hard links against latest, not against a newer folder a failed run left behind', async () => {
+    // older versions removed the marker when rsync failed, so the half-filled folder looked complete
+    expect(backup().exitCode).toBe(0)
+    const [complete] = expectBackups(1)
+    // newer than the complete backup by name, which is all the old versions looked at
+    const fragment = previousBackup(addHours(parse(complete, 'yyyy-MM-dd-HHmmss', new Date()), 1), undefined)
+    rmSync(join(destination, fragment, 'docs'), { recursive: true })
+    await nextSecond()
+
+    expect(backup().exitCode).toBe(0)
+
+    const latest = readlinkSync(join(destination, 'latest'))
+    expect(latest).not.toBe(fragment)
+    expect(sameFile(join(complete, 'docs', 'letter.docx'), join(latest, 'docs', 'letter.docx'))).toBe(true)
+  })
+
+  it('hard links against the newest backup when there is no latest yet', () => {
+    // a destination of an older version that lost latest during a series of failed runs
+    const newest = previousBackup(subDays(new Date(), 1), '010000')
+
+    expect(backup().exitCode).toBe(0)
+
+    const latest = readlinkSync(join(destination, 'latest'))
+    expect(sameFile(join(newest, 'docs', 'letter.docx'), join(latest, 'docs', 'letter.docx'))).toBe(true)
   })
 })
 

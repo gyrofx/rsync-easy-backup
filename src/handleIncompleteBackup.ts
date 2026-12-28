@@ -43,18 +43,20 @@ export async function isBackupStillRunning(incompleteData: IncompleteBackupData)
   return isProcessRunning(Number.parseInt(pid, 10))
 }
 
-export async function deleteIncompleteMarkerAndRenameDirectory(
-  destination: string,
-  backupDir: string,
-  incompleteData: IncompleteBackupData,
-) {
+/**
+ * Continues an interrupted backup in backupDir by renaming its folder. The caller has already replaced
+ * the marker with one for backupDir, so the folder is never without a marker: if this run fails too,
+ * the next one continues it again.
+ */
+export async function takeOverIncompleteBackup(backupDir: string, incompleteData: IncompleteBackupData) {
   const { backupDir: incompleteBackupDir } = incompleteData
 
-  console.log('Backup is not running, removing incomplete marker')
-  unlinkSync(join(destination, '.incomplete'))
+  console.log('Previous backup did not finish, continuing it', { incompleteBackupDir, backupDir })
   if (incompleteBackupDir && existsSync(incompleteBackupDir)) renameSync(incompleteBackupDir, backupDir)
+}
 
-  return backupDir
+export function removeIncompleteMarker(destination: string) {
+  unlinkSync(join(destination, '.incomplete'))
 }
 
 function safeJsonParse(content: string): unknown {

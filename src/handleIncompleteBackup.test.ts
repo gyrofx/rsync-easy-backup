@@ -3,9 +3,10 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
-  deleteIncompleteMarkerAndRenameDirectory,
   incomplete,
   isBackupStillRunning,
+  removeIncompleteMarker,
+  takeOverIncompleteBackup,
   writeIncompleteMarker,
 } from './handleIncompleteBackup'
 
@@ -52,27 +53,31 @@ describe('isBackupStillRunning', () => {
   })
 })
 
-describe('deleteIncompleteMarkerAndRenameDirectory', () => {
-  it('removes the marker and renames the incomplete backup', async () => {
+describe('takeOverIncompleteBackup', () => {
+  it('renames the incomplete backup and leaves the marker to the caller', async () => {
     const incompleteDir = join(destination, '2024-05-25-021541')
     const backupDir = join(destination, '2026-10-19-021541')
     mkdirSync(incompleteDir)
     writeFileSync(join(incompleteDir, 'file'), 'content')
-    writeFileSync(join(destination, '.incomplete'), '')
+    writeIncompleteMarker(destination, { pid: '123', backupDir })
 
-    await deleteIncompleteMarkerAndRenameDirectory(destination, backupDir, { backupDir: incompleteDir })
+    await takeOverIncompleteBackup(backupDir, { backupDir: incompleteDir })
 
-    expect(existsSync(join(destination, '.incomplete'))).toBe(false)
     expect(existsSync(incompleteDir)).toBe(false)
     expect(readFileSync(join(backupDir, 'file'), 'utf-8')).toBe('content')
+    expect(await incomplete(destination)).toEqual({ pid: '123', backupDir })
   })
 
-  it('only removes the marker if the incomplete backup is gone', async () => {
-    writeFileSync(join(destination, '.incomplete'), '')
-    await deleteIncompleteMarkerAndRenameDirectory(destination, join(destination, 'new'), {
-      backupDir: join(destination, 'missing'),
-    })
-    expect(existsSync(join(destination, '.incomplete'))).toBe(false)
+  it('does nothing if the incomplete backup is gone', async () => {
+    await takeOverIncompleteBackup(join(destination, 'new'), { backupDir: join(destination, 'missing') })
     expect(existsSync(join(destination, 'new'))).toBe(false)
+  })
+})
+
+describe('removeIncompleteMarker', () => {
+  it('removes the marker', () => {
+    writeIncompleteMarker(destination, { pid: '123', backupDir: '/some/dir' })
+    removeIncompleteMarker(destination)
+    expect(existsSync(join(destination, '.incomplete'))).toBe(false)
   })
 })

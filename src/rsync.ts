@@ -1,7 +1,4 @@
 import { spawn } from 'node:child_process'
-import { unlinkSync } from 'node:fs'
-import { join } from 'node:path'
-import { writeIncompleteMarker } from './handleIncompleteBackup'
 
 export const rsyncFlags = [
   '-D',
@@ -22,7 +19,6 @@ export const rsyncFlags = [
 
 interface RsyncProps {
   source: string
-  destination: string
   backupDir: string
   previousBackup: string | undefined
   logFile: string
@@ -30,7 +26,7 @@ interface RsyncProps {
 }
 
 export function rsync(props: RsyncProps) {
-  const { source, destination, backupDir, previousBackup, logFile, filters } = props
+  const { source, backupDir, previousBackup, logFile, filters } = props
   return new Promise<void>((resolve, reject) => {
     const hardLinkToPreviousBackupOption = previousBackup ? [`--link-dest=${previousBackup}`] : []
     const logFileOption = `--log-file=${logFile}`
@@ -46,10 +42,6 @@ export function rsync(props: RsyncProps) {
     ]
     console.log('rsyncArguments', rsyncArguments)
 
-    // write the marker before rsync starts: if writing fails (e.g. disk full), no rsync may be left running.
-    // It holds the pid of this process, which waits for rsync until it ends.
-    writeIncompleteMarker(destination, { pid: process.pid.toString(), backupDir })
-
     const rsync = spawn('rsync', rsyncArguments, {
       stdio: 'inherit',
     })
@@ -60,13 +52,9 @@ export function rsync(props: RsyncProps) {
     rsync.on('close', (code) => {
       console.log('rsyncArguments', rsyncArguments)
       console.log('rsync pid', pid)
-      if (code !== 0) {
-        // keep the marker, so the next run knows this backup is incomplete and continues it
-        reject(new Error(`rsync exited with code ${code}`))
-        return
-      }
-      unlinkSync(join(destination, '.incomplete'))
-      resolve()
+      // on failure the caller keeps the .incomplete marker, so the next run continues this backup
+      if (code === 0) resolve()
+      else reject(new Error(`rsync exited with code ${code}`))
     })
   })
 }
