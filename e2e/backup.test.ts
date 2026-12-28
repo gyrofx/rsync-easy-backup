@@ -330,7 +330,10 @@ describe('latest', () => {
     expect(backup().exitCode).toBe(0)
     const [complete] = expectBackups(1)
     // newer than the complete backup by name, which is all the old versions looked at
-    const fragment = previousBackup(addHours(parse(complete, 'yyyy-MM-dd-HHmmss', new Date()), 1), undefined)
+    const fragment = previousBackup(
+      addHours(parse(complete, 'yyyy-MM-dd-HHmmss', new Date()), 1),
+      undefined,
+    )
     rmSync(join(destination, fragment, 'docs'), { recursive: true })
     await nextSecond()
 
@@ -338,7 +341,9 @@ describe('latest', () => {
 
     const latest = readlinkSync(join(destination, 'latest'))
     expect(latest).not.toBe(fragment)
-    expect(sameFile(join(complete, 'docs', 'letter.docx'), join(latest, 'docs', 'letter.docx'))).toBe(true)
+    expect(sameFile(join(complete, 'docs', 'letter.docx'), join(latest, 'docs', 'letter.docx'))).toBe(
+      true,
+    )
   })
 
   it('hard links against the newest backup when there is no latest yet', () => {
