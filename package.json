@@ -10,6 +10,8 @@
     "lint": "bun lint --no-script && bun run tsc-lint-server",
     "format": "bun fmt --no-script",
     "format:check": "bun fmt --no-script --check",
+    "lint:fix": "bun lint --no-script --fix",
+    "check": "bun run format:check && bun run lint",
     "tsc-lint-server:watch": "bun run tsc-lint-server --watch",
     "tsc-lint-server": "bun run tsc --noEmit"
   },

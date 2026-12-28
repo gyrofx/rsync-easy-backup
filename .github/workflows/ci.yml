@@ -18,9 +18,7 @@ jobs:
         with:
           bun-version: 1.5.0
       - run: bun install --frozen-lockfile
-      - run: bun lint --no-script
-      - run: bun fmt --no-script --check
-      - run: bun run tsc-lint-server
+      - run: bun run check
       - run: bun test
 
   build:
