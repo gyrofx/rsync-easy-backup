@@ -7,6 +7,12 @@ import { rsyncAction } from './rsyncAction'
 import { nowUTC } from './utils/nowUTC'
 import { parseStrategyOption } from './parseStrategyOption'
 
+process.on('unhandledRejection', handleErrorDelicately)
+
+main()
+  .then(() => console.log('backup-rsync done'))
+  .catch(handleErrorDelicately)
+
 async function main() {
   const now = nowUTC()
 
@@ -46,9 +52,3 @@ async function main() {
 
   await program.parseAsync()
 }
-
-process.on('unhandledRejection', handleErrorDelicately)
-
-main()
-  .then(() => console.log('backup-rsync done'))
-  .catch(handleErrorDelicately)

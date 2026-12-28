@@ -11,11 +11,6 @@ beforeEach(() => {
 })
 afterEach(() => rmSync(destination, { recursive: true, force: true }))
 
-function backup(name: string) {
-  mkdirSync(join(destination, name))
-  return join(destination, name)
-}
-
 describe('latestBackupDir', () => {
   it('is undefined without latest', async () => {
     expect(await latestBackupDir(destination)).toBeUndefined()
@@ -78,3 +73,8 @@ describe('pointLatestTo', () => {
     expect(readlinkSync(join(destination, 'latest'))).toBe('2026-12-28-080000')
   })
 })
+
+function backup(name: string) {
+  mkdirSync(join(destination, name))
+  return join(destination, name)
+}

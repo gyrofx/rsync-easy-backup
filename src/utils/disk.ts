@@ -1,13 +1,5 @@
-import { execAsync } from '../execAsync'
+import { execAsync } from './execAsync'
 import { df } from './shell'
-
-export interface DiskInformation {
-  devicePath: string
-  uuid: string
-  totalSizeInBytes: number
-  usedInBytes: number
-  availableInBytes: number
-}
 
 export async function diskInformationFromDirectory(directory: string): Promise<DiskInformation> {
   const { devicePath, totalSizeInBytes, usedInBytes, availableInBytes } = await df(directory)
@@ -30,4 +22,12 @@ async function getDeviceUuid(path: string) {
   const type = rawType.replace(/TYPE="(.*)"/, '$1')
 
   return { uuid, blockSize, type }
+}
+
+export interface DiskInformation {
+  devicePath: string
+  uuid: string
+  totalSizeInBytes: number
+  usedInBytes: number
+  availableInBytes: number
 }
